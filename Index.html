@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap');
+    
+    body { font-family: 'Prompt', sans-serif; color: #1e293b; background-color: #f3f4f6;
+      background-image: radial-gradient(at 10% 20%, rgba(219, 234, 254, 0.9) 0px, transparent 50%),
+        radial-gradient(at 80% 0%, rgba(204, 251, 241, 0.9) 0px, transparent 50%),
+        radial-gradient(at 40% 50%, rgba(243, 232, 255, 0.9) 0px, transparent 50%),
+        radial-gradient(at 90% 50%, rgba(254, 226, 226, 0.9) 0px, transparent 50%);
+      background-attachment: fixed; margin: 0; overflow-x: hidden;
+    }
+    h3 { font-weight: 700; color: #0f172a; text-shadow: 0 1px 2px rgba(255,255,255,0.8); }
+
+    .wrapper { display: flex; width: 100%; min-height: 100vh; }
+    
+    .sidebar { width: 280px; min-height: 100vh; background: rgba(255, 255, 255, 0.55); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-right: 1px solid rgba(255, 255, 255, 0.8); position: fixed; box-shadow: 2px 0 15px rgba(0,0,0,0.03); padding-top: 1.5rem; z-index: 1000; }
+    .brand-box { padding: 0 1.5rem 1.5rem 1.5rem; border-bottom: 1px dashed rgba(0,0,0,0.1); margin-bottom: 1.5rem; }
+    
+    .nav-sidebar { flex-direction: column; width: 100%; padding: 0 1rem;}
+    .nav-sidebar .nav-link { border-radius: 14px; color: #475569; font-weight: 600; padding: 14px 20px; margin-bottom: 8px; transition: all 0.2s; font-size: 0.9rem; border: 1px solid transparent; cursor: pointer; text-align: left; background: transparent; }
+    .nav-sidebar .nav-link i { font-size: 1.2rem; margin-right: 12px; vertical-align: middle; }
+    .nav-sidebar .nav-link:hover { background: rgba(255,255,255,0.8); transform: translateX(5px); }
+    .nav-sidebar .nav-link.active { background: linear-gradient(135deg, #6366f1, #3b82f6); color: white; border-color: rgba(255,255,255,0.5); box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3); }
+
+    .content-area { flex: 1; margin-left: 280px; padding: 30px; }
+
+    .glass-card { background: rgba(255, 255, 255, 0.5) !important; border-radius: 20px; box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.08) !important; backdrop-filter: blur(14px) !important; -webkit-backdrop-filter: blur(14px) !important; border: 1px solid rgba(255, 255, 255, 0.8) !important; transition: all 0.3s ease; }
+    .glass-card:hover { transform: translateY(-3px); box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.12) !important; }
+    .glass-center { border-top: 4px solid #60a5fa !important; }
+    .glass-ward { border-top: 4px solid #34d399 !important; }
+    .glass-expense { border-top: 4px solid #fb7185 !important; }
+    .glass-inner { background: rgba(255,255,255,0.45); border-radius: 14px; border: 1px solid rgba(255,255,255,0.6); padding: 10px; }
+
+    .stat-title { font-size: 0.95rem; font-weight: 600; color: #475569; margin-bottom: 5px; }
+    .stat-value { font-size: 1.8rem; font-weight: 700; color: #0f172a; letter-spacing: -0.5px;}
+    .badge-count { background: rgba(255,255,255,0.9); color: #334155; border-radius: 12px; padding: 4px 10px; font-size: 0.75rem; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .badge-count-home { background: rgba(59, 130, 246, 0.15); color: #2563eb; border-radius: 10px; padding: 3px 8px; font-size: 0.7rem; font-weight: 600; float: right; }
+
+    .sub-info-row { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed rgba(0,0,0,0.1); padding-bottom: 5px; margin-bottom: 8px; }
+    .sub-text { font-size: 0.85rem; font-weight: 500; color: #475569; }
+    .sub-number { font-size: 0.9rem; font-weight: 700; }
+    .profit-positive { color: #059669; } .profit-negative { color: #e11d48; }
+
+    .form-select, .form-control { border-radius: 12px; border: 1px solid rgba(255,255,255,0.8); background: rgba(255,255,255,0.65); color: #334155; font-weight: 500; }
+    .form-select:focus, .form-control:focus { background: rgba(255,255,255,0.9); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.3); border-color: transparent; }
+    .btn-custom { background: linear-gradient(135deg, #6366f1, #3b82f6); border-radius: 14px; font-weight: 600; border: none; color: white; }
+    .btn-light-subtle { background: rgba(255,255,255,0.7); color: #1e293b; border-radius: 12px; border: 1px solid rgba(255,255,255,0.9); font-weight:600; backdrop-filter: blur(8px); }
+    
+    .graph-container { height: 350px; padding: 20px; }
+    .pie-container { height: 260px; padding: 15px; display: flex; align-items: center; justify-content: center;}
+    
+    .top-action-bar { display:flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.5rem;}
+    .top-nav .nav-link { padding: 8px 20px; font-weight: 600; color: #475569; border-radius: 12px; background: rgba(255,255,255,0.5); margin-left: 8px; border: 1px solid rgba(255,255,255,0.8); cursor: pointer;}
+    .top-nav .nav-link.active { background: white; color: #3b82f6; box-shadow: 0 4px 10px rgba(0,0,0,0.05); border-color: transparent; }
+  </style>
+</head>
+<body>
+
+<div class="wrapper">
+  
+  <nav class="sidebar">
+    <div class="brand-box text-center">
+      <i class="bi bi-hospital" style="font-size: 2.5rem; color: #3b82f6;"></i>
+      <h5 class="fw-bold mt-2" style="color: #1e1e2f;">ระบบการเงินบัญชี</h5>
+      <span class="badge" style="background-color: rgba(99, 102, 241, 0.2); color:#4f46e5; font-size:0.7rem;">Smart Hub</span>
+    </div>
+    
+    <div class="nav flex-column nav-sidebar">
+      <button class="nav-link text-start active" onclick="switchSystem('palliative', 'งานประคับประคองบุรีรักษ์')"><i class="bi bi-heart-pulse-fill"></i> ประคับประคองบุรีรักษ์</button>
+      <button class="nav-link text-start" onclick="switchSystem('lalom', 'ศูนย์แพทย์ละลม')"><i class="bi bi-capsule"></i> ศูนย์แพทย์ละลม</button>
+      <button class="nav-link text-start" onclick="switchSystem('pao', 'ศูนย์แพทย์ อบจ.เก่า')"><i class="bi bi-building"></i> ศูนย์แพทย์ อบจ.เก่า</button>
+      <button class="nav-link text-start" onclick="switchSystem('rehab', 'ศูนย์ฟื้นฟูสมรรถภาพ')"><i class="bi bi-person-wheelchair"></i> ศูนย์ฟื้นฟูสมรรถภาพ</button>
+      <button class="nav-link text-start" onclick="switchSystem('health', 'ศูนย์ตรวจสุขภาพ')"><i class="bi bi-clipboard2-pulse"></i> ศูนย์ตรวจสุขภาพ</button>
+    </div>
+  </nav>
+
+  <main class="content-area">
+    <!-- แถบหลักบนสุด -->
+    <div class="top-action-bar">
+      <div>
+        <h3 class="mb-0 text-primary" id="sysTitle">งานประคับประคองบุรีรักษ์</h3>
+        <span class="text-muted" style="font-size:0.9rem;" id="sysDesc">ระบบบัญชี แดชบอร์ดสรุปรายได้และหักลบต้นทุน</span>
+      </div>
+      
+      <!-- สลับดู Data -->
+      <ul class="nav top-nav" id="topTabs">
+        <li class="nav-item"><button class="nav-link active" onclick="switchView('dash')">📊 แดชบอร์ด</button></li>
+        <li class="nav-item"><button class="nav-link" onclick="switchView('import')">☁️ นำเข้าไฟล์ (Import)</button></li>
+      </ul>
+    </div>
+    <hr class="mb-4" style="border-color:rgba(0,0,0,0.1)">
+
+    <!-- =========================== VIEW: DASHBOARD =========================== -->
+    <div id="viewDash">
+      <div class="row mb-4 g-3">
+        <div class="col-md-3">
+          <select id="filterMonth" class="form-select p-2" onchange="loadDashboard()">
+            <option value="All">ทุกเดือนรวมกัน</option>
+            <option value="1">มกราคม</option> <option value="2">กุมภาพันธ์</option>
+            <option value="3">มีนาคม</option> <option value="4">เมษายน</option>
+            <option value="5">พฤษภาคม</option> <option value="6">มิถุนายน</option>
+            <option value="7">กรกฎาคม</option> <option value="8">สิงหาคม</option>
+            <option value="9">กันยายน</option> <option value="10">ตุลาคม</option>
+            <option value="11">พฤศจิกายน</option> <option value="12">ธันวาคม</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <select id="filterYear" class="form-select p-2" onchange="loadDashboard()">
+            <option value="All">ทุกปีรวมกัน</option>
+            <option value="2024">2567</option> <option value="2025">2568</option>
+            <option value="2026" selected>2569 (ปัจจุบัน)</option><option value="2027">2570</option>
+          </select>
+        </div>
+        <div class="col-md-6 text-end">
+           <button class="btn btn-light-subtle p-2 px-4 shadow-sm" onclick="loadDashboard()">🔄 อัปเดตข้อมูล</button>
+        </div>
+      </div>
+
+      <div class="row g-4 mb-4">
+        
+        <!-- CARD: กล่องศูนย์ -->
+        <div class="col-md-4" id="cardCenterWrapper">
+           <div class="card glass-card glass-center p-4 h-100 d-flex flex-column">
+             <div class="stat-title d-flex justify-content-between align-items-center">
+               <span>รายรับ : <span class="sysTextGroup">งานประคับประคองบุรีรักษ์</span></span>
+               <span id="badgeCenN" class="badge-count">N = 0</span>
+             </div>
+             <div id="txtCenterInc" class="stat-value mt-1 mb-2">0.00 ฿</div>
+             
+             <!-- ซ่อนบล็อกนี้ตอนเป็นของ ละลม เพราะละลมไม่ได้คิดเฉพาะ home ward -->
+             <div class="glass-inner mt-auto" id="centerExtraBlock">
+               <div class="mb-2">
+                 <span class="sub-text fw-bold text-primary d-inline-block" style="font-size: 0.75rem;">⚡ แยกเฉพาะระบบเยี่ยมบ้าน / Home ward</span>
+                 <span id="badgeCenHomeN" class="badge-count-home">N = 0</span>
+               </div>
+               <div class="sub-info-row border-bottom-0 pb-1 mb-1">
+                 <span class="sub-text" style="font-size: 0.75rem;">ต้นทุน (Unit Cost):</span>
+                 <span id="txtCenterHomeCost" class="sub-number text-danger" style="font-size: 0.75rem;">0.00 ฿</span>
+               </div>
+               <div class="sub-info-row pt-1 mb-2">
+                 <span class="sub-text text-dark" style="font-size: 0.75rem;">👉 ส่วนต่างกำไร:</span>
+                 <span id="txtCenterHomeProfit" class="sub-number" style="font-size: 0.75rem;">0.00 ฿</span>
+               </div>
+               <div class="sub-info-row pt-1 mt-2 border-top border-white" style="border-bottom:none !important; border-top-style:dashed !important;">
+                 <span class="sub-text" style="font-size: 0.75rem;">adjRW รวม:</span>
+                 <span id="txtCenterAdjTotal" class="sub-number text-primary" style="font-size: 0.8rem;">0.0000</span>
+               </div>
+             </div>
+           </div>
+        </div>
+        
+        <!-- CARD: กล่องหอผู้ป่วย -->
+        <div class="col-md-4" id="cardWardWrapper">
+           <div class="card glass-card glass-ward p-4 h-100 d-flex flex-column">
+             <div class="stat-title d-flex justify-content-between align-items-center">
+               <span>รายรับสุทธิ : หอผู้ป่วย (รวมเงินสด)</span>
+               <span id="badgeWardN" class="badge-count" style="color:#059669;">N = 0</span>
+             </div>
+             <div id="txtWardInc" class="stat-value mt-2 mb-3">0.00 ฿</div>
+             
+             <div class="sub-info-row border-top border-white pt-2 mt-auto" style="border-top-style:dashed !important;">
+               <span class="sub-text text-muted">หัก Unit Cost ทั้งหมด:</span>
+               <span id="txtWardCost" class="sub-number text-danger">0.00 ฿</span>
+             </div>
+             <div class="sub-info-row" style="border-bottom:none; margin-bottom:12px;">
+               <span class="sub-text fw-bold text-dark">👉 ส่วนต่างกำไรสุทธิ:</span>
+               <span id="txtWardProfit" class="sub-number">0.00 ฿</span>
+             </div>
+
+             <div class="glass-inner">
+               <div class="sub-info-row border-bottom-0 mb-1 pb-0">
+                 <span class="sub-text" style="font-size: 0.75rem;">ค่า adjRW รวม:</span>
+                 <span id="txtWardAdjTotal" class="sub-number text-success" style="font-size: 0.8rem;">0.0000</span>
+               </div>
+               <div class="sub-info-row border-bottom-0 m-0 p-0">
+                 <span class="sub-text" style="font-size: 0.75rem;">ค่า adjRW เฉลี่ย:</span>
+                 <span id="txtWardAdjAvg" class="sub-number text-success" style="font-size: 0.8rem;">0.0000</span>
+               </div>
+             </div>
+           </div>
+        </div>
+
+        <!-- CARD: ค่าใช้จ่ายส่วนกลาง -->
+        <div class="col-md-4" id="cardExpenseWrapper">
+           <div class="card glass-card glass-expense p-4 h-100 d-flex flex-column justify-content-between">
+             <div class="stat-title text-danger">ค่าใช้จ่ายส่วนกลางศูนย์ (<span class="sysTextGroup"></span>)</div>
+             <div id="txtExpense" class="stat-value mt-2" style="color: #be123c;">0.00 ฿</div>
+             <div class="mt-auto glass-inner" style="border-style:dashed;">
+               <span class="sub-text" style="font-size: 0.8rem;">📋 หักหมวดหมู่ ค่าบุคคลากร, OT และของใช้อื่นๆ</span>
+             </div>
+           </div>
+        </div>
+      </div>
+      
+      <!-- Graph Layout -->
+      <div class="row g-4 mb-4">
+        <div class="col-md-8">
+          <div class="card glass-card graph-container border-0">
+            <span class="stat-title ps-2 mb-2">ภาพรวมยอดรายได้/รายจ่าย (<span class="sysTextGroup"></span>)</span>
+            <canvas id="financeChart"></canvas>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card glass-card" style="height: 350px;">
+            <div class="p-3 text-center border-bottom border-white" style="border-bottom-style:dashed !important;">
+               <!-- เปลี่ยนข้อความหัวโดนัทเพื่อสื่อถึงศูนย์ -->
+               <span class="stat-title" id="textTitleDonut">สัดส่วนสิทธิ์การรักษาผู้ป่วย</span>
+            </div>
+            <div class="pie-container w-100"><canvas id="rightsPieChart"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </div> <!-- END DASHBOARD -->
+
+    <!-- =========================== VIEW: IMPORT =========================== -->
+    <div id="viewImport" style="display:none;">
+      <div class="card glass-card p-5 mx-auto" style="max-width: 600px; margin-top: 1rem;">
+        <h5 class="fw-bold text-center mb-3" style="color: #3b82f6;"><i class="bi bi-cloud-upload-fill"></i> นำเข้าไฟล์ใหม่ (Import)</h5>
+        <h6 class="text-center text-secondary mb-4">ของศูนย์: <span id="impSysName" class="text-dark">งานประคับประคองบุรีรักษ์</span></h6>
+        
+        <div class="mt-4 text-start">
+          <label class="form-label sub-text mb-2">ข้อมูลนี้เป็นตารางไหน?</label>
+          <select id="sheetSelect" class="form-select mb-3">
+             <!-- ใช้ JavaScript เติมแบบ Auto -->
+          </select>
+          <input type="file" id="fileUpload" class="form-control mb-3" accept=".csv, .xlsx">
+          <button id="uploadBtn" class="btn btn-custom w-100 p-3 shadow" onclick="handleFile()">นำขึ้นจัดเก็บ</button>
+          <div id="importStatus" class="mt-4 text-center fs-6"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let currentSystemId = 'palliative';
+    let currentSystemName = 'งานประคับประคองบุรีรักษ์';
+    let barChart = null; let pieChart = null;
+    Chart.defaults.font.family = 'Prompt'; Chart.defaults.color = '#475569';
+
+    // เตรียมค่าชีตแต่ละศูนย์ 
+    // หมายเหตุ: ละลม ไม่มี หอผู้ป่วย (w:='') จะไม่เปิดขึ้นมาแสดง
+    let sheetPrefix = {
+      'palliative': { c: 'Center_Income', w: 'Ward_Income', e: 'Expenses' },
+      'lalom':      { c: 'Lalom_Center',  w: '',  e: 'Lalom_Expenses' },
+      'pao':        { c: 'Pao_Center',    w: 'Pao_Ward',    e: 'Pao_Expenses' },
+      'rehab':      { c: 'Rehab_Center',  w: 'Rehab_Ward',  e: 'Rehab_Expenses' },
+      'health':     { c: 'Health_Center', w: 'Health_Ward', e: 'Health_Expenses' }
+    };
+
+    function switchSystem(sysId, sysName) {
+      currentSystemId = sysId; currentSystemName = sysName;
+      
+      // อัปเดต Texts ทุกจุดที่มีคลาส .sysTextGroup 
+      document.getElementById('sysTitle').innerText = sysName;
+      document.getElementById('impSysName').innerText = sysName;
+      document.querySelectorAll('.sysTextGroup').forEach(e => e.innerText = sysName);
+
+      // 🛑 เงื่อนไขล่องหนซ่อน "หอผู้ป่วย" หากระบบไม่ได้ใช้ (เช่นละลม)
+      const hasWard = sheetPrefix[sysId].w !== '';
+      const wardCard = document.getElementById('cardWardWrapper');
+      const centerCard = document.getElementById('cardCenterWrapper');
+      const expCard = document.getElementById('cardExpenseWrapper');
+      
+      if(hasWard) {
+         wardCard.style.display = 'block'; 
+         centerCard.className = 'col-md-4'; expCard.className = 'col-md-4';
+         document.getElementById('textTitleDonut').innerText = 'สัดส่วนสิทธิ์ฯ (จากข้อมูลหอผู้ป่วย)';
+      } else {
+         wardCard.style.display = 'none'; // หายวับไป
+         centerCard.className = 'col-md-6'; expCard.className = 'col-md-6'; // ถ่างส่วนศูนย์ฯกับรายจ่ายให้กว้างขึ้นทดแทน
+         document.getElementById('textTitleDonut').innerText = 'สัดส่วนสิทธิ์ฯ (รายรับหลักของศูนย์)';
+      }
+      
+      // เงื่อนไขลบ กล่องเล็ก Home ward ของศูนย์ฯ ถ้าไม่ใช่ประคับประคอง
+      if(sysId !== 'palliative') {
+          document.getElementById('centerExtraBlock').style.display = 'none';
+      } else {
+          document.getElementById('centerExtraBlock').style.display = 'block';
+      }
+
+      // อัปเดต Dropdown ในการกดอัพไฟล์ 
+      let opts = `<option value="${sheetPrefix[sysId].c}">ตารางรายรับ - ตรวจโรคของศูนย์ (Center)</option>`;
+      if(hasWard) opts += `<option value="${sheetPrefix[sysId].w}">ตารางรายรับ - ฝั่งผู้ป่วยใน (Ward)</option>`;
+      opts += `<option value="${sheetPrefix[sysId].e}">ตารางฝั่งรายจ่าย (Expenses)</option>`;
+      document.getElementById('sheetSelect').innerHTML = opts;
+      
+      // ปุ่ม Sidebar UI update
+      document.querySelectorAll('.nav-sidebar .nav-link').forEach(el => el.classList.remove('active'));
+      event.currentTarget.classList.add('active');
+
+      loadDashboard();
+    }
+
+    function switchView(mode) {
+      document.querySelectorAll('#topTabs .nav-link').forEach(el => el.classList.remove('active'));
+      event.target.classList.add('active');
+      if(mode === 'dash') {
+         document.getElementById('viewDash').style.display = 'block'; document.getElementById('viewImport').style.display = 'none';
+      } else {
+         document.getElementById('viewDash').style.display = 'none'; document.getElementById('viewImport').style.display = 'block';
+      }
+    }
+
+    function handleFile() {
+      const fileInput = document.getElementById('fileUpload');
+      const targetSheet = document.getElementById('sheetSelect').value;
+      const statusBox = document.getElementById('importStatus');
+      const btn = document.getElementById('uploadBtn');
+
+      if (!fileInput.files.length) { statusBox.innerHTML = '<span class="text-danger fw-bold">⚠️ เลิอกไฟล์ก่อน</span>'; return; }
+      btn.disabled = true; btn.innerHTML = 'ส่งเข้าคลาวด์...'; statusBox.innerHTML = '<span class="text-primary fw-medium">⏳ กำลังทำงาน...</span>';
+      
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const jsonData = XLSX.utils.sheet_to_json(XLSX.read(new Uint8Array(e.target.result), {type: 'array'}).Sheets[XLSX.read(new Uint8Array(e.target.result), {type: 'array'}).SheetNames[0]], {header: 1, defval: ""});
+        if(jsonData.length <= 1) { statusBox.innerHTML = '❌ ไม่มีข้อมูลตาราง'; btn.disabled = false; btn.innerHTML = 'นำขึ้นจัดเก็บ'; return; }
+        google.script.run.withSuccessHandler(res => {
+          if(res === "Success") { statusBox.innerHTML = '✅ ข้อมูลเข้าสำเร็จ!'; loadDashboard(); fileInput.value = ""; }
+          else { statusBox.innerHTML = `❌ ${res}`; } btn.disabled = false; btn.innerHTML = 'นำขึ้นจัดเก็บ';
+        }).uploadDataToSheet(targetSheet, jsonData.slice(1));
+      };
+      reader.readAsArrayBuffer(fileInput.files[0]);
+    }
+
+    function loadDashboard() {
+      const m = document.getElementById('filterMonth').value;
+      const y = document.getElementById('filterYear').value;
+      google.script.run.withSuccessHandler(updateCharts).getDashboardData(m, y, currentSystemId);
+    }
+
+    function updateCharts(data) {
+      // CENTER
+      document.getElementById('badgeCenN').innerText = `N = ${data.centerCountAll}`;
+      document.getElementById('txtCenterInc').innerText = data.centerIncome.toLocaleString('th-TH', { minimumFractionDigits: 2 }) + " ฿";
+      
+      // ตัวนี้ใช้แค่ palliative 
+      if(currentSystemId === 'palliative') {
+          document.getElementById('badgeCenHomeN').innerText = `N = ${data.centerCountAdjRW}`;
+          document.getElementById('txtCenterHomeCost').innerText = data.centerHomeCost.toLocaleString('th-TH', { minimumFractionDigits: 2 }) + " ฿";
+          let signCen = data.centerHomeProfit > 0 ? "+" : ""; 
+          document.getElementById('txtCenterHomeProfit').innerText = signCen + data.centerHomeProfit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) + " ฿";
+          document.getElementById('txtCenterAdjTotal').innerText = data.centerTotalAdjRW.toLocaleString('th-TH', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+      }
+
+      // WARD (ถ้าศูนย์นั้นเปิดโหมด w: '') ตัวแปรจะเป็น 0 หมดโดยอัตโนมัติ UI มันก็จะซ่อนตามที่เราดักใน CSS ด้านบนไว้เอง
+      document.getElementById('badgeWardN').innerText = `N = ${data.wardCountAll}`;
+      document.getElementById('txtWardInc').innerText = data.wardIncome.toLocaleString('th-TH', { minimumFractionDigits: 2 }) + " ฿";
+      document.getElementById('txtWardCost').innerText = data.wardUnitCost.toLocaleString('th-TH', { minimumFractionDigits: 2 }) + " ฿";
+      let strSign = data.wardProfit > 0 ? "+" : ""; 
+      document.getElementById('txtWardProfit').innerText = strSign + data.wardProfit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) + " ฿";
+      document.getElementById('txtWardAdjTotal').innerText = data.wardTotalAdjRW.toLocaleString('th-TH', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+      document.getElementById('txtWardAdjAvg').innerText = data.wardAvgAdjRW.toLocaleString('th-TH', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+      
+      // EXPENSES
+      document.getElementById('txtExpense').innerText = data.expenses.toLocaleString('th-TH', { minimumFractionDigits: 2 }) + " ฿";
+
+      // วาด Chart BAR
+      if(barChart) barChart.destroy(); 
+      // ดักซ่อนแท่งกราฟผู้ป่วยใน ถ้าเข้าละลม
+      let barLabels = currentSystemId === 'lalom' ? ['รายรับเข้าศูนย์หลัก', 'รายจ่ายรวมของศูนย์'] : ['รับเข้า (ศูนย์)', 'รับสุทธิ (หอผู้ป่วย)', 'รายจ่ายรวมศูนย์'];
+      let barDataItems = currentSystemId === 'lalom' ? [data.centerIncome, data.expenses] : [data.centerIncome, data.wardIncome, data.expenses];
+      let barColor = currentSystemId === 'lalom' ? ['rgba(59, 130, 246, 0.8)', 'rgba(244, 63, 94, 0.8)'] : ['rgba(59, 130, 246, 0.8)', 'rgba(16, 185, 129, 0.8)', 'rgba(244, 63, 94, 0.8)'];
+
+      barChart = new Chart(document.getElementById('financeChart').getContext('2d'), {
+        type: 'bar', data: {
+          labels: barLabels, datasets: [{ data: barDataItems, backgroundColor: barColor, borderRadius: 10, barPercentage: 0.6 }]
+        }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, border: {display:false}, grid: { color: 'rgba(255,255,255,0.4)', drawBorder:false } }, x: { grid: { display: false } } } }
+      });
+
+      // วาด Chart DONUT (จะดึงจาก Center ของ lalom และ Ward ของอันอื่นมาโชว์ถูกต้องแล้ว)
+      if(pieChart) pieChart.destroy();
+      let rD = [data.rightsBreakdown.cgd, data.rightsBreakdown.sss, data.rightsBreakdown.uc]; if(rD.reduce((a,b)=>a+b,0)===0) rD = [1];
+      let cMap = [data.rightsCountBreakdown.cgd, data.rightsCountBreakdown.sss, data.rightsCountBreakdown.uc];
+      pieChart = new Chart(document.getElementById('rightsPieChart').getContext('2d'), {
+        type: 'doughnut', data: { labels: ['บัญชีกลาง', 'ประกันสังคม', 'บัตรทอง(UC)'], datasets: [{ data: rD, backgroundColor: ['rgba(99, 102, 241, 0.8)', 'rgba(245, 158, 11, 0.8)', 'rgba(236, 72, 153, 0.8)'], borderWidth: 3, borderColor: '#ffffff', hoverOffset: 6 }] },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding:15 } }, tooltip: { backgroundColor: 'rgba(15, 23, 42, 0.9)', titleColor: '#ffffff', callbacks: { label: function(context) { let amt = (context.raw||0).toLocaleString('th-TH'); let nStr = context.dataIndex !== undefined ? `(N: ${cMap[context.dataIndex]})` : ''; return ` ${amt} ฿  ${nStr}`; } } } } }
+      });
+    }
+
+    // เซ็ตการเริ่มหน้าแรกเข้างานประคับประคอง
+    switchSystem('palliative', 'งานประคับประคองบุรีรักษ์');
+</script>
+</body>
+</html>
